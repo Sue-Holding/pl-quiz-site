@@ -15,6 +15,10 @@ const examTopic=C=>C.examQuiz&&C.topics.find(x=>x.t===C.examQuiz.topic);
 const examSize=C=>Math.min(C.examQuiz.size,examTopic(C).q.length);
 const buildExam=C=>shuffle(examTopic(C).q).slice(0,examSize(C));
 const needed=(size,pass)=>Math.floor((size*pass+99)/100);
+// Tenta-test (svår): egen frågebank, alternativen blandas så att svarets plats inte avslöjar något
+const shuffleOptions=q=>{const order=shuffle(q[1].map((_,i)=>i));return [q[0],order.map(i=>q[1][i]),order.indexOf(q[2]),q[3]];};
+const hardSize=C=>Math.min(C.hardExam.size,C.hardExam.q.length);
+const buildHard=C=>shuffle(C.hardExam.q).slice(0,hardSize(C)).map(shuffleOptions);
 
 function home(){A.innerHTML='<h1>Projektledning – studieapp</h1><p class="mu">IT-projektledare. Välj kurs.</p>'+COURSES.map((c,i)=>`<div class="card"><b>${h(c.name)}, ${c.yhp} YHP</b><div class="mu">${c.topics.length?c.topics.length+' ämnen · '+nq(c)+' frågor':'Inga quiz ännu'}</div><div class="row"><button class="p" onclick="course(${i})">Öppna</button></div></div>`).join('');}
 
@@ -37,6 +41,13 @@ function course(c) {
       <div class="mu">Godkänt från ${pass} %: minst ${needed(size, pass)} av ${size} rätt</div>
       <div class="row"><button class="p" onclick="quiz(${c},'tenta')">Starta tenta-test</button></div></div>`;
   }
+  if (C.hardExam) {
+    const size = hardSize(C), pass = C.hardExam.passPercent;
+    A.innerHTML += `<div class="card"><b>${h(C.hardExam.t)}</b>
+      <div class="mu">${size} slumpade frågor ur en bank på ${C.hardExam.q.length}. Svårare frågor och blandade svarsalternativ.</div>
+      <div class="mu">Godkänt från ${pass} %: minst ${needed(size, pass)} av ${size} rätt</div>
+      <div class="row"><button class="p" onclick="quiz(${c},'svar')">Starta svårt tenta-test</button></div></div>`;
+  }
   A.innerHTML += C.topics.length ? C.topics.map((x, i) => `<div class="card"><b>${i+1}. ${h(x.t)}</b>
     <div class="mu">${x.q.length} frågor</div><div class="row">
       <button class="p" onclick="quiz(${c},${i})">Quiz</button>
@@ -47,9 +58,10 @@ function course(c) {
 function quiz(c, t) {
   const C = COURSES[c];
   const combined = t === undefined;
-  const exam = t === 'tenta';
-  const { t: title, passPercent } = combined ? C.combinedQuiz : exam ? C.examQuiz : C.topics[t];
-  const questions = combined ? buildCombined(C) : exam ? buildExam(C) : C.topics[t].q;
+  const hard = t === 'svar';
+  const exam = t === 'tenta' || hard;
+  const { t: title, passPercent } = combined ? C.combinedQuiz : hard ? C.hardExam : exam ? C.examQuiz : C.topics[t];
+  const questions = combined ? buildCombined(C) : hard ? buildHard(C) : exam ? buildExam(C) : C.topics[t].q;
   const total = questions.length;
   const missed = [];
 
