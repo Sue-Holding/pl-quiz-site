@@ -20,7 +20,7 @@ const shuffleOptions=q=>{const order=shuffle(q[1].map((_,i)=>i));return [q[0],or
 const hardSize=C=>Math.min(C.hardExam.size,C.hardExam.q.length);
 const buildHard=C=>shuffle(C.hardExam.q).slice(0,hardSize(C)).map(shuffleOptions);
 
-function home(){A.innerHTML='<h1>Projektledning – studieapp</h1><p class="mu">IT-projektledare. Välj kurs.</p>'+COURSES.map((c,i)=>`<div class="card"><b>${h(c.name)}, ${c.yhp} YHP</b><div class="mu">${c.topics.length?c.topics.length+' ämnen · '+nq(c)+' frågor':'Inga quiz ännu'}</div><div class="row"><button class="p" onclick="course(${i})">Öppna</button></div></div>`).join('');}
+function home(){A.innerHTML='<h1>Projektledning – studieapp</h1><p class="mu">IT-projektledare. Välj kurs.</p>'+COURSES.map((c,i)=>`<div class="card"><b>${h(c.name)}, ${c.yhp} YHP</b><div class="mu">${c.topics.length?c.topics.length+' ämnen · '+nq(c)+' frågor':c.hardExam?'Tenta-quiz · '+c.hardExam.q.length+' frågor':'Inga quiz ännu'}</div><div class="row"><button class="p" onclick="course(${i})">Öppna</button></div></div>`).join('');}
 
 function course(c) {
   const C = COURSES[c];
@@ -44,15 +44,15 @@ function course(c) {
   if (C.hardExam) {
     const size = hardSize(C), pass = C.hardExam.passPercent;
     A.innerHTML += `<div class="card"><b>${h(C.hardExam.t)}</b>
-      <div class="mu">${size} slumpade frågor ur en bank på ${C.hardExam.q.length}. Svårare frågor och blandade svarsalternativ.</div>
+      <div class="mu">${size} ${C.hardExam.desc || 'slumpade frågor ur en bank på'} ${C.hardExam.q.length}. Nya frågor och blandade svarsalternativ varje gång.</div>
       <div class="mu">Godkänt från ${pass} %: minst ${needed(size, pass)} av ${size} rätt</div>
-      <div class="row"><button class="p" onclick="quiz(${c},'svar')">Starta svårt tenta-test</button></div></div>`;
+      <div class="row"><button class="p" onclick="quiz(${c},'svar')">${h(C.hardExam.button || 'Starta svårt tenta-test')}</button></div></div>`;
   }
   A.innerHTML += C.topics.length ? C.topics.map((x, i) => `<div class="card"><b>${i+1}. ${h(x.t)}</b>
     <div class="mu">${x.q.length} frågor</div><div class="row">
       <button class="p" onclick="quiz(${c},${i})">Quiz</button>
       <button onclick="cards(${c},${i})">Flashkort</button></div></div>`).join('')
-    : '<div class="card mu">Inga quiz ännu. Innehållet läggs till senare.</div>';
+    : (C.hardExam ? '' : '<div class="card mu">Inga quiz ännu. Innehållet läggs till senare.</div>');
 }
 
 function quiz(c, t) {
